@@ -179,12 +179,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         curl_setopt($ch, CURLOPT_POST, 1);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
             'reason' => 'Assinatura Energia Fácil',
-            'external_reference' => $cpf,
+            'external_reference' => $_SESSION['user_id'],
+            'preapproval_plan_id' => '2c93808497030fc701970490fbb80049',
+            'card_token_id' => $token_payment,
             'auto_recurring' => [
                 'frequency' => 1,
                 'frequency_type' => 'months',
                 'transaction_amount' => floatval($amount),
-                'currency_id' => 'BRL'
+                'currency_id' => 'BRL',
             ],
             'payer_email' => $email,
             'back_url' => "$protocol://$domain/pagamento_realizado.php"
@@ -230,6 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -240,55 +243,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script src="https://sdk.mercadopago.com/js/v2"></script>
 
     <style>
-        #form-checkout {
-            display: flex;
-            flex-direction: column;
-            max-width: 600px;
-            margin: 0 auto;
+    #form-checkout {
+        display: flex;
+        flex-direction: column;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .dev {
+        border-width: 1px;
+        border-color: rgb(209 213 219);
+        border-radius: 0.5rem;
+        font-family: inherit;
+        font-size: 100%;
+        padding: 0.5rem;
+        height: 40px;
+        margin-bottom: 14px;
+        background-color: white;
+    }
+
+    #form-checkout__submit {
+        background-color: #00bcd4;
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    #form-checkout__submit:hover:not(:disabled) {
+        background-color: #00acc1;
+    }
+
+    #form-checkout__submit:disabled {
+        background-color: #b0bec5;
+        cursor: not-allowed;
+    }
+
+    .spinner {
+        display: none;
+        margin: 10px auto;
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #00bcd4;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
         }
-        .dev {
-            border-width: 1px;
-            border-color: rgb(209 213 219);
-            border-radius: 0.5rem;
-            font-family: inherit;
-            font-size: 100%;
-            padding: 0.5rem;
-            height: 40px;
-            margin-bottom: 14px;
-            background-color: white;
+
+        100% {
+            transform: rotate(360deg);
         }
-        #form-checkout__submit {
-            background-color: #00bcd4;
-            color: white;
-            padding: 10px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-        #form-checkout__submit:hover:not(:disabled) {
-            background-color: #00acc1;
-        }
-        #form-checkout__submit:disabled {
-            background-color: #b0bec5;
-            cursor: not-allowed;
-        }
-        .spinner {
-            display: none;
-            margin: 10px auto;
-            width: 40px;
-            height: 40px;
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #00bcd4;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+    }
     </style>
 </head>
+
 <body class="flex flex-col items-center justify-start min-h-screen">
     <div class="container mx-auto text-center mt-5 px-4 sm:px-6 lg:px-8" id="mainContent">
         <img src="pic/logo.png" alt="Energia Fácil Logo" class="h-16 sm:h-32 logo mx-auto mb-8 animate-fade-in">
@@ -301,12 +316,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div id="form-checkout__cardNumber" class="dev"></div>
             <div id="form-checkout__expirationDate" class="dev"></div>
             <div id="form-checkout__securityCode" class="dev"></div>
-            <input type="text" id="form-checkout__cardholderName" placeholder="Titular do cartão" class="p-2 border border-gray-300 rounded-lg mb-4" />
+            <input type="text" id="form-checkout__cardholderName" placeholder="Titular do cartão"
+                class="p-2 border border-gray-300 rounded-lg mb-4" />
             <select id="form-checkout__issuer" class="p-2 border border-gray-300 rounded-lg mb-4"></select>
             <select id="form-checkout__installments" class="p-2 border border-gray-300 rounded-lg mb-4"></select>
             <select id="form-checkout__identificationType" class="p-2 border border-gray-300 rounded-lg mb-4"></select>
-            <input type="text" id="form-checkout__identificationNumber" placeholder="Número do documento" class="p-2 border border-gray-300 rounded-lg mb-4" />
-            <input type="email" id="form-checkout__cardholderEmail" placeholder="E-mail" class="p-2 border border-gray-300 rounded-lg mb-4" value="<?php echo htmlspecialchars($user['mail']); ?>" disabled />
+            <input type="text" id="form-checkout__identificationNumber" placeholder="Número do documento"
+                class="p-2 border border-gray-300 rounded-lg mb-4" />
+            <input type="email" id="form-checkout__cardholderEmail" placeholder="E-mail"
+                class="p-2 border border-gray-300 rounded-lg mb-4"
+                value="<?php echo htmlspecialchars($user['mail']); ?>" disabled />
             <input type="hidden" id="form-checkout__amount" value="9.99" />
             <button type="submit" id="form-checkout__submit">Pagar</button>
             <div class="spinner" id="loading-spinner"></div>
@@ -315,159 +334,193 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="text-center mt-4">
             <a href="logout.php" class="text-cyan-600 hover:underline text-sm">Voltar ao Login</a>
         </div>
-        <div id="message-container" data-error-message="<?php echo htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8'); ?>"></div>
+        <div id="message-container"
+            data-error-message="<?php echo htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8'); ?>"></div>
     </div>
 
-    <div id="messageModal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 z-10000">
-        <div class="bg-white rounded-xl p-8 max-w-md w-full transform scale-95 transition-transform duration-300 shadow-xl">
+    <div id="messageModal"
+        class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 z-10000">
+        <div
+            class="bg-white rounded-xl p-8 max-w-md w-full transform scale-95 transition-transform duration-300 shadow-xl">
             <h3 id="modalTitle" class="text-xl font-bold text-gray-800 mb-4"></h3>
             <p id="modalMessage" class="text-sm text-gray-600 mb-6"></p>
             <div class="flex justify-end">
-                <button id="closeModal" class="bg-cyan-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-cyan-700 transition-colors shadow-sm">OK</button>
+                <button id="closeModal"
+                    class="bg-cyan-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-cyan-700 transition-colors shadow-sm">OK</button>
             </div>
         </div>
     </div>
 
     <footer class="footer">
-        <p>© 2025 Energia Fácil - Desenvolvido por <a href="https://www.henrique.tec.br" target="_blank" title="Esse cara é pica!">Henrique Fagundes</a> - Todos os direitos reservados.</p>
+        <p>© 2025 Energia Fácil - Desenvolvido por <a href="https://www.henrique.tec.br" target="_blank"
+                title="Esse cara é pica!">Henrique Fagundes</a> - Todos os direitos reservados.</p>
     </footer>
 
     <script>
-        const mp = new MercadoPago("<?php echo $mp_public_key; ?>");
-        const cardForm = mp.cardForm({
-            amount: "9.99",
-            iframe: true,
-            form: {
-                id: "form-checkout",
-                cardNumber: { id: "form-checkout__cardNumber", placeholder: "Número do cartão" },
-                expirationDate: { id: "form-checkout__expirationDate", placeholder: "MM/AA" },
-                securityCode: { id: "form-checkout__securityCode", placeholder: "CVV" },
-                cardholderName: { id: "form-checkout__cardholderName", placeholder: "Nome no cartão" },
-                issuer: { id: "form-checkout__issuer", placeholder: "Banco emissor" },
-                installments: { id: "form-checkout__installments", placeholder: "Parcelas" },
-                identificationType: { id: "form-checkout__identificationType", placeholder: "Tipo de documento" },
-                identificationNumber: { id: "form-checkout__identificationNumber", placeholder: "Número do documento" },
-                cardholderEmail: { id: "form-checkout__cardholderEmail", placeholder: "E-mail" }
+    const mp = new MercadoPago("<?php echo $mp_public_key; ?>");
+    const cardForm = mp.cardForm({
+        amount: "9.99",
+        iframe: true,
+        form: {
+            id: "form-checkout",
+            cardNumber: {
+                id: "form-checkout__cardNumber",
+                placeholder: "Número do cartão"
             },
-            callbacks: {
-                onFormMounted: error => {
-                    if (error) console.error("Erro ao carregar formulário:", error);
-                },
-                onSubmit: async (event) => {
-                    event.preventDefault();
-                    const submitButton = document.getElementById('form-checkout__submit');
-                    const spinner = document.getElementById('loading-spinner');
-                    const cpfInput = document.getElementById('form-checkout__identificationNumber');
+            expirationDate: {
+                id: "form-checkout__expirationDate",
+                placeholder: "MM/AA"
+            },
+            securityCode: {
+                id: "form-checkout__securityCode",
+                placeholder: "CVV"
+            },
+            cardholderName: {
+                id: "form-checkout__cardholderName",
+                placeholder: "Nome no cartão"
+            },
+            issuer: {
+                id: "form-checkout__issuer",
+                placeholder: "Banco emissor"
+            },
+            installments: {
+                id: "form-checkout__installments",
+                placeholder: "Parcelas"
+            },
+            identificationType: {
+                id: "form-checkout__identificationType",
+                placeholder: "Tipo de documento"
+            },
+            identificationNumber: {
+                id: "form-checkout__identificationNumber",
+                placeholder: "Número do documento"
+            },
+            cardholderEmail: {
+                id: "form-checkout__cardholderEmail",
+                placeholder: "E-mail"
+            }
+        },
+        callbacks: {
+            onFormMounted: error => {
+                if (error) console.error("Erro ao carregar formulário:", error);
+            },
+            onSubmit: async (event) => {
+                event.preventDefault();
+                const submitButton = document.getElementById('form-checkout__submit');
+                const spinner = document.getElementById('loading-spinner');
+                const cpfInput = document.getElementById('form-checkout__identificationNumber');
 
-                    console.log('CPF no frontend antes do envio:', cpfInput.value);
+                console.log('CPF no frontend antes do envio:', cpfInput.value);
 
-                    if (!cpfInput.value || !/^\d{11}$/.test(cpfInput.value)) {
-                        showModal('Erro', 'Por favor, insira um CPF válido com 11 dígitos numéricos.');
-                        submitButton.disabled = false;
-                        submitButton.textContent = 'Pagar';
-                        spinner.style.display = 'none';
-                        return;
-                    }
-
-                    submitButton.disabled = true;
-                    submitButton.textContent = 'Processando pagamento...';
-                    spinner.style.display = 'block';
-
-                    try {
-                        const cardData = cardForm.getCardFormData();
-                        const tokenPayment = await cardForm.createCardToken();
-                        const formData = new FormData();
-                        formData.append("card_token", cardData.token);
-                        formData.append("tokenPayment", tokenPayment.token);
-                        formData.append("cpf", cpfInput.value);
-                        formData.append("email", cardData.cardholderEmail);
-                        formData.append("paymentMethodId", cardData.paymentMethodId);
-                        formData.append("issuerId", cardData.issuerId);
-                        formData.append("installments", cardData.installments);
-                        formData.append("amount", document.getElementById('form-checkout__amount').value);
-                        formData.append("identificationType", cardData.identificationType);
-
-                        const response = await fetch('pagamento_cartao.php', {
-                            method: 'POST',
-                            body: formData
-                        });
-
-                        const result = await response.json();
-
-                        submitButton.disabled = false;
-                        submitButton.textContent = 'Pagar';
-                        spinner.style.display = 'none';
-
-                        if (result.status === 'success') {
-                            window.location.href = "pagamento_realizado.php";
-                        } else if (result.status === 'pending') {
-                            window.location.href = "pagamento_em_processo.php?id=" + result.payment_id;
-                        } else {
-                            window.location.href = "pagamento_nao_realizado.php";
-                        }
-                    } catch (error) {
-                        submitButton.disabled = false;
-                        submitButton.textContent = 'Pagar';
-                        spinner.style.display = 'none';
-                        showModal('Erro', error.message || "Falha ao processar pagamento. Tente novamente.", false, () => {
-                            window.location.href = "pagamento_nao_realizado.php";
-                        });
-                    }
-                },
-                onError: (error) => {
-                    console.error("Erro no cartão:", error);
-                    const submitButton = document.getElementById('form-checkout__submit');
-                    const spinner = document.getElementById('loading-spinner');
+                if (!cpfInput.value || !/^\d{11}$/.test(cpfInput.value)) {
+                    showModal('Erro', 'Por favor, insira um CPF válido com 11 dígitos numéricos.');
                     submitButton.disabled = false;
                     submitButton.textContent = 'Pagar';
                     spinner.style.display = 'none';
-                    showModal('Erro', "Verifique os dados do cartão.", false, () => {
-                        window.location.href = "pagamento_nao_realizado.php";
-                    });
+                    return;
                 }
-            }
-        });
 
-        function showModal(title, message, isSuccess = false, callback = null) {
-            const modal = document.getElementById('messageModal');
-            const modalTitle = document.getElementById('modalTitle');
-            const modalMessage = document.getElementById('modalMessage');
-            modalTitle.textContent = isSuccess ? 'Sucesso' : 'Erro';
-            modalMessage.textContent = message;
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.classList.remove('opacity-0');
-                modal.classList.add('opacity-100');
-            }, 10);
+                submitButton.disabled = true;
+                submitButton.textContent = 'Processando pagamento...';
+                spinner.style.display = 'block';
 
-            // Adicionar callback ao fechar o modal
-            const closeModalButton = document.getElementById('closeModal');
-            const closeHandler = () => {
-                closeModal();
-                if (callback) callback();
-                closeModalButton.removeEventListener('click', closeHandler);
-            };
-            closeModalButton.addEventListener('click', closeHandler);
-        }
+                try {
+                    const cardData = cardForm.getCardFormData();
+                    const tokenPayment = await cardForm.createCardToken();
+                    const formData = new FormData();
+                    formData.append("card_token", cardData.token);
+                    formData.append("tokenPayment", tokenPayment.token);
+                    formData.append("cpf", cpfInput.value);
+                    formData.append("email", cardData.cardholderEmail);
+                    formData.append("paymentMethodId", cardData.paymentMethodId);
+                    formData.append("issuerId", cardData.issuerId);
+                    formData.append("installments", cardData.installments);
+                    formData.append("amount", document.getElementById('form-checkout__amount').value);
+                    formData.append("identificationType", cardData.identificationType);
 
-        function closeModal() {
-            const modal = document.getElementById('messageModal');
-            modal.classList.remove('opacity-100');
-            modal.classList.add('opacity-0');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-            }, 300);
-        }
+                    const response = await fetch('pagamento_cartao.php', {
+                        method: 'POST',
+                        body: formData
+                    });
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const messageContainer = document.getElementById('message-container');
-            const errorMessage = messageContainer.dataset.errorMessage;
-            if (errorMessage) {
-                showModal('Erro', errorMessage, false, () => {
+                    const result = await response.json();
+
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Pagar';
+                    spinner.style.display = 'none';
+
+                    if (result.status === 'success') {
+                        window.location.href = "pagamento_realizado.php";
+                    } else if (result.status === 'pending') {
+                        window.location.href = "pagamento_em_processo.php?id=" + result.payment_id;
+                    } else {
+                        window.location.href = "pagamento_nao_realizado.php";
+                    }
+                } catch (error) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Pagar';
+                    spinner.style.display = 'none';
+                    showModal('Erro', error.message || "Falha ao processar pagamento. Tente novamente.",
+                        false, () => {
+                            window.location.href = "pagamento_nao_realizado.php";
+                        });
+                }
+            },
+            onError: (error) => {
+                console.error("Erro no cartão:", error);
+                const submitButton = document.getElementById('form-checkout__submit');
+                const spinner = document.getElementById('loading-spinner');
+                submitButton.disabled = false;
+                submitButton.textContent = 'Pagar';
+                spinner.style.display = 'none';
+                showModal('Erro', "Verifique os dados do cartão.", false, () => {
                     window.location.href = "pagamento_nao_realizado.php";
                 });
             }
-        });
+        }
+    });
+
+    function showModal(title, message, isSuccess = false, callback = null) {
+        const modal = document.getElementById('messageModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        modalTitle.textContent = isSuccess ? 'Sucesso' : 'Erro';
+        modalMessage.textContent = message;
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            modal.classList.remove('opacity-0');
+            modal.classList.add('opacity-100');
+        }, 10);
+
+        // Adicionar callback ao fechar o modal
+        const closeModalButton = document.getElementById('closeModal');
+        const closeHandler = () => {
+            closeModal();
+            if (callback) callback();
+            closeModalButton.removeEventListener('click', closeHandler);
+        };
+        closeModalButton.addEventListener('click', closeHandler);
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('messageModal');
+        modal.classList.remove('opacity-100');
+        modal.classList.add('opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const messageContainer = document.getElementById('message-container');
+        const errorMessage = messageContainer.dataset.errorMessage;
+        if (errorMessage) {
+            showModal('Erro', errorMessage, false, () => {
+                window.location.href = "pagamento_nao_realizado.php";
+            });
+        }
+    });
     </script>
 </body>
+
 </html>
