@@ -40,13 +40,12 @@ RUN apk update && apk upgrade && apk add --no-cache \
     py3-pip \
     py3-requests \
     py3-beautifulsoup4 \
+    coreutils \
     && cp /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
     && rm -rf /var/cache/apk/* \
-    && ln -sf /dev/stdout /var/log/apache2/access.log \
-    && ln -sf /dev/stderr /var/log/apache2/error.log \
     && sed -i 's/\/var\/www\/localhost\/htdocs/\/var\/www\/html/g' /etc/apache2/httpd.conf \
-    && mv /var/www/localhost/htdocs/* /var/www/html/ \
+    && mv /var/www/localhost/htdocs/* /var/www/html/ 2>/dev/null || true \
     && rm -rf /var/www/localhost/htdocs
 
 # Habilitar módulo rewrite do Apache
@@ -62,17 +61,21 @@ RUN echo "date.timezone = ${TZ}" > /etc/php84/conf.d/timezone.ini \
     && echo "upload_max_filesize = 10M" >> /etc/php84/conf.d/custom.ini \
     && echo "post_max_size = 10M" >> /etc/php84/conf.d/custom.ini
 
-# Copiar script necessario
+# Criar diretório para logs, se necessário
+RUN mkdir -p /var/log/apache2 \
+    && chown -R apache:apache /var/log/apache2 \
+    && chmod -R 755 /var/log/apache2
+
+# Copiar arquivo de configuração personalizado para logs
+COPY custom-log.conf /etc/apache2/conf.d/custom-log.conf
+
+# Copiar script necessário
 COPY ./iluminacao-publica.sh /usr/local/bin
 COPY ./entrypont.sh /opt
 
-# Ajustar permissões do diretório de trabalho
-RUN chown -R apache:apache /var/www/html \
-    && chmod -R 755 /var/www/html
-
 # Ajustar permissões do diretório de trabalho e logs
-RUN chown -R apache:apache /var/www/html /var/www/logs \
-    && chmod -R 755 /var/www/html /var/www/logs
+RUN chown -R apache:apache /var/www/html /var/log/apache2 \
+    && chmod -R 755 /var/www/html /var/log/apache2
 
 # Criar arquivo temporário para crontab
 RUN echo "0 3 * * * /usr/local/bin/iluminacao-publica.sh" >> /etc/crontabs/root \
