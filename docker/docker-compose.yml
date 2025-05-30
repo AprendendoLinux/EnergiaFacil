@@ -1,0 +1,17 @@
+networks:
+  echelon:
+    external: true
+
+services:
+  dev.energiafacil.app.br:
+    container_name: dev.energiafacil.app.br
+    hostname: dev.energiafacil.app.br
+    networks:
+      - echelon
+    image: aprendendolinux/energiafacil:latest
+    restart: always
+    environment:
+        TZ: America/Sao_Paulo
+    volumes:
+      - /srv/energiafacil.app.br/dev:/var/www/html
+

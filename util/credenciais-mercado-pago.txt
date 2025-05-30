@@ -1,0 +1,35 @@
+Detalhes da aplicação
+User ID: 30676904
+Número da aplicação: 7370143900578729
+Integração com: Assinaturas
+Modelo de integração: Assinaturascomplanoassociado
+
+https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=2c938084970fb5df01971f2671fa067a
+
+#############################################
+################## TESTES ###################
+#############################################
+
+Credênciais de Teste
+Public Key: TEST-3bd13149-2c06-44c3-8c4a-51582daddcfe
+Acess Token: TEST-7370143900578729-052416-031d98e57e8bc7666600de65d456317e-30676904
+
+Configurar notificações Webhooks
+Assinatura secreta: 5be1ee7b721ff33c3e0f4c55449d669789fac0f4b63cb1d44f7af96d2ea27c2a
+_____________________________________________________________________________________________________________________________________________________________________
+
+https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=2c93808497030fc701970490fbb80049
+
+#############################################
+################# PRODUÇÃO ##################
+#############################################
+
+Credênciais de Produção
+Public Key: APP_USR-f0097d90-ab89-4407-bee7-60b4d485e2dc
+Acess Token: APP_USR-7370143900578729-052416-1a7fe50765e67c197dc2951f5d0091e0-30676904
+
+Configurar notificações Webhooks
+Assinatura secreta: 54d3a448140d688cd34b33fc50155b8a91e07c82e5fac82ebdbf98fa74622332
+
+Client ID: 7370143900578729
+Client Secret: R2ocTs6QNzdttW2Tu4h2DRQR217YhVk3
