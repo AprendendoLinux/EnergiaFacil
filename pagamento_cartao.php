@@ -203,8 +203,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $preapproval = json_decode($response, true);
         curl_close($ch);
 
+
+        $stmt = $pdo->prepare("
+        INSERT INTO assinaturas (user_id, preapproval_id, status, data_criacao) VALUES (?, ?, ?, NOW())");
+        $params = [
+            $_SESSION['user_id'],
+            $preapproval['id'],
+            $preapproval['status']
+        ];
+
+        error_log("Parameters: user_id=" . ($_SESSION['user_id'] ?? 'N/A') .
+            ", preapproval_id=" . ($preapproval['id'] ?? 'N/A') .
+            ", status=" . ($preapproval['status'] ?? 'N/A'));
+
+
+        $stmt->execute($params);
         error_log("Assinatura criada: ID=" . ($preapproval['id'] ?? 'N/A') . ", Status=" . ($preapproval['status'] ?? 'N/A') . ' as ' . date('Y-m-d H:i:s'));
 
+
+
+        $stmt = $pdo->prepare("UPDATE usuarios SET ativo = 1 WHERE id = ?");
+        $stmt->execute([$_SESSION['user_id'],]);
+        error_log("Usuario Ativo: ID=" . ($_SESSION['user_id'] ?? 'N/A') . ' as ' . date('Y-m-d H:i:s'));
         if (isset($preapproval['id'])) {
             unset($_SESSION['cadastro']);
             unset($_SESSION['payment_id']);
