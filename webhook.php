@@ -50,12 +50,24 @@ try {
         error_log("Nenhum usuário encontrado para pagamento_id: $paymentId as " . date('Y-m-d H:i:s'));
     }
 
+    error_log("externalReference-");
     // Se não encontrar por pagamento_id, tentar por CPF (external_reference)
     if (!$user && $externalReference) {
         $cleanedCpf = preg_replace('/[^0-9]/', '', $externalReference);
         error_log("Buscando usuário por CPF: $cleanedCpf as " . date('Y-m-d H:i:s'));
         $stmt = $pdo->prepare("SELECT id, mail, ativo FROM usuarios WHERE REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '') = ?");
         $stmt->execute([$cleanedCpf]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($user) {
+            error_log("Usuário encontrado por CPF: ID={$user['id']}, Email={$user['mail']} as " . date('Y-m-d H:i:s'));
+        } else {
+            error_log("Nenhum usuário encontrado para CPF: $cleanedCpf as " . date('Y-m-d H:i:s'));
+        }
+
+
+        // aplicar pelo id
+        $stmt = $pdo->prepare("SELECT id, mail, ativo FROM usuarios WHERE id = ?");
+        $stmt->execute([$externalReference]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($user) {
             error_log("Usuário encontrado por CPF: ID={$user['id']}, Email={$user['mail']} as " . date('Y-m-d H:i:s'));
@@ -167,6 +179,10 @@ try {
     } elseif ($payment->status === 'rejected') {
         // E-mail de rejeição
         try {
+
+            $stmt = $pdo->prepare("UPDATE usuarios SET ativo = 0 WHERE id = ?");
+            $stmt->execute([$userId]);
+            error_log("Usuario ID $userId inativado para pagamento ID $paymentId as " . date('Y-m-d H:i:s'));
             $statusDetailMessages = [
                 'cc_rejected_insufficient_amount' => 'Saldo insuficiente no cartão',
                 'cc_rejected_bad_filled_card_number' => 'Número do cartão inválido',
@@ -205,4 +221,3 @@ try {
     http_response_code(500);
     echo json_encode(['status' => 'Erro', 'message' => $e->getMessage()]);
 }
-?>
