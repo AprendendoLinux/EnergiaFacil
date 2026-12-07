@@ -1,1 +1,1 @@
-Linha de teste do ClaudeBoard.
+Linha de teste do ClaudeBoard (alterada).
