@@ -358,3 +358,7 @@ Desenvolvido por **Henrique Fagundes** ([https://henrique.tec.br](https://henriq
 
 ## Contato e Suporte
 Para dúvidas, sugestões ou suporte, entre em contato com o desenvolvedor via [https://henrique.tec.br](https://henrique.tec.br). Consulte os logs do servidor para detalhes de erros e habilite `$ENABLE_DEBUG_LOGS` para depuração detalhada.
+
+---
+
+> Teste do ClaudeBoard: linha adicionada para testar pull requests.
